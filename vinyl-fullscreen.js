@@ -133,27 +133,51 @@
     return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
   }
 
-  function craftArtworkBackgroundFromRgb(r, g, b) {
-    let [h, s, l] = rgbToHsl(r, g, b);
+  function rgbChroma(r, g, b) {
+    return (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
+  }
 
-    // Ensure pitch-black artworks lift slightly so the jet-black vinyl record stays crisp & distinct,
-    // while preserving the artwork's true dominant hue and richness.
-    const centerL = Math.max(0.17, Math.min(0.89, l < 0.22 ? l * 0.65 + 0.14 : l));
-    const centerS = s > 0.08 ? Math.min(0.76, Math.max(0.16, s * 0.92)) : s;
+  function craftArtworkBackgroundFromRgb(r, g, b, allowPastel = false) {
+    const [h, s, l] = rgbToHsl(r, g, b);
+    const chroma = rgbChroma(r, g, b);
 
-    // Edge vignette slightly deeper for studio depth
-    const edgeL = Math.max(0.08, centerL - (centerL > 0.5 ? 0.07 : 0.065));
-    const edgeS = Math.min(0.8, centerS * 1.04);
+    // Pure / near-neutral artwork (grayscale, B&W, or clean white without bold accent)
+    if (chroma < 0.09) {
+      if (l > 0.72) {
+        return { bgCenter: "#f4f4f6", bgEdge: "#e6e7ec", isLightBg: true };
+      }
+      return { bgCenter: "#24242a", bgEdge: "#111115", isLightBg: false };
+    }
+
+    // Only keep a luminous pastel background when the artwork itself is truly pastel-dominant (e.g. Lover).
+    // Never turn vivid red/orange/blue/green covers (or white+red covers) into washed-out sad baby pink!
+    if (allowPastel && l >= 0.68 && chroma >= 0.15) {
+      const centerL = Math.min(0.84, Math.max(0.72, l));
+      const centerS = Math.min(0.62, Math.max(0.32, s * 0.88));
+      const edgeL = Math.max(0.64, centerL - 0.08);
+      const [cr, cg, cb] = hslToRgb(h, centerS, centerL);
+      const [er, eg, eb] = hslToRgb(h, Math.min(0.68, centerS * 1.06), edgeL);
+      return {
+        bgCenter: rgbToHex(cr, cg, cb),
+        bgEdge: rgbToHex(er, eg, eb),
+        isLightBg: true,
+      };
+    }
+
+    // Rich, deep, cinematic studio tone from the artwork's true dominant/accent hue
+    const centerL = Math.min(0.34, Math.max(0.17, l * 0.62 + 0.04));
+    const centerS = Math.min(0.82, Math.max(0.38, s * 0.94));
+    const edgeL = Math.max(0.075, centerL * 0.46);
+    const edgeS = Math.min(0.88, centerS * 1.05);
 
     const [cr, cg, cb] = hslToRgb(h, centerS, centerL);
     const [er, eg, eb] = hslToRgb(h, edgeS, edgeL);
 
-    const bgCenter = rgbToHex(cr, cg, cb);
-    const bgEdge = rgbToHex(er, eg, eb);
-    const bgLum = relativeLuminance(cr, cg, cb);
-    const isLightBg = bgLum > 0.34;
-
-    return { bgCenter, bgEdge, isLightBg };
+    return {
+      bgCenter: rgbToHex(cr, cg, cb),
+      bgEdge: rgbToHex(er, eg, eb),
+      isLightBg: false,
+    };
   }
 
   function colorDistanceRgb(a, b) {
@@ -163,7 +187,7 @@
     return Math.sqrt(dr * dr + dg * dg + db * db) / 441.67;
   }
 
-  function craftVinylPaletteFromRgb(labelRgb, dominantBgRgb) {
+  function craftVinylPaletteFromRgb(labelRgb, dominantBgRgb, allowPastelBg = false) {
     // Keep the middle label's TRUE color straight from the artwork (no artificial salmon/pastel bleaching!)
     // Only lift near-pitch-black slightly above the jet-black vinyl disc so the label edge stays clean.
     const [lh, ls, ll] = rgbToHsl(labelRgb[0], labelRgb[1], labelRgb[2]);
@@ -181,14 +205,14 @@
     const glowRgb = `${gr}, ${gg}, ${gb}`;
 
     const bgRgb = dominantBgRgb || [lr, lg, lb];
-    const { bgCenter, bgEdge, isLightBg } = craftArtworkBackgroundFromRgb(bgRgb[0], bgRgb[1], bgRgb[2]);
+    const { bgCenter, bgEdge, isLightBg } = craftArtworkBackgroundFromRgb(bgRgb[0], bgRgb[1], bgRgb[2], allowPastelBg);
 
     return { labelBg, labelText, labelSubtext, glowRgb, bgCenter, bgEdge, isLightBg };
   }
 
   function craftVinylPaletteFromHsl(h, s, l, isMonochrome = false, dominantBgRgb = null) {
     const labelRgb = isMonochrome ? [224, 221, 215] : hslToRgb(h, s, l);
-    return craftVinylPaletteFromRgb(labelRgb, dominantBgRgb || labelRgb);
+    return craftVinylPaletteFromRgb(labelRgb, dominantBgRgb || labelRgb, false);
   }
 
   const colorCache = new Map();
@@ -217,64 +241,88 @@
             const r = data[i];
             const g = data[i + 1];
             const b = data[i + 2];
-            const [, s] = rgbToHsl(r, g, b);
+            const chroma = rgbChroma(r, g, b);
 
             const rq = r >> 5;
             const gq = g >> 5;
             const bq = b >> 5;
             const binKey = (rq << 6) | (gq << 3) | bq;
-            const isNearPureBlack = r < 14 && g < 14 && b < 14;
-            const bgWeight = isNearPureBlack ? 0.35 : 1 + s * 0.45;
 
             let bin = rgbBins.get(binKey);
             if (!bin) {
-              bin = { rawCount: 0, count: 0, rSum: 0, gSum: 0, bSum: 0 };
+              bin = { rawCount: 0, rSum: 0, gSum: 0, bSum: 0, chromaSum: 0 };
               rgbBins.set(binKey, bin);
             }
             bin.rawCount += 1;
-            bin.count += bgWeight;
-            bin.rSum += r * bgWeight;
-            bin.gSum += g * bgWeight;
-            bin.bSum += b * bgWeight;
+            bin.rSum += r;
+            bin.gSum += g;
+            bin.bSum += b;
+            bin.chromaSum += chroma;
           }
 
           if (pixelCount === 0 || rgbBins.size === 0) {
-            resolve(craftVinylPaletteFromRgb([224, 221, 215], [38, 36, 40]));
+            resolve(craftVinylPaletteFromRgb([224, 221, 215], [34, 34, 40], false));
             return;
           }
 
           const clusters = [];
+          let pastelCoverage = 0;
+          let richColorCoverage = 0;
+
           for (const bin of rgbBins.values()) {
             const rgb = [
-              Math.round(bin.rSum / bin.count),
-              Math.round(bin.gSum / bin.count),
-              Math.round(bin.bSum / bin.count),
+              Math.round(bin.rSum / bin.rawCount),
+              Math.round(bin.gSum / bin.rawCount),
+              Math.round(bin.bSum / bin.rawCount),
             ];
             const [h, s, l] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
-            clusters.push({ rgb, h, s, l, rawCount: bin.rawCount, count: bin.count });
+            const chroma = rgbChroma(rgb[0], rgb[1], rgb[2]);
+            const area = bin.rawCount / pixelCount;
+            if (chroma >= 0.14 && l >= 0.68) pastelCoverage += area;
+            if (chroma >= 0.18 && l < 0.66 && l > 0.1) richColorCoverage += area;
+            clusters.push({ rgb, h, s, l, chroma, area, rawCount: bin.rawCount });
           }
 
-          // 1. Background = most prevalent color in the artwork
-          clusters.sort((a, b) => b.count - a.count);
-          const dominantBgRgb = clusters[0].rgb;
+          // 1. Background color selection:
+          //    Use real chroma (not HSL saturation on near-white!) so white+red covers pick rich crimson
+          //    instead of anti-aliased baby pink!
+          const chromaticClusters = clusters.filter((c) => c.chroma >= 0.15 && c.area >= 0.015);
+          let dominantBgRgb;
+          let allowPastelBg = false;
 
-          // 2. Middle vinyl label = true color directly from the artwork (preferring a prominent,
-          //    rich artwork color that harmonizes cleanly with the background & stands out from black vinyl)
+          if (chromaticClusters.length > 0) {
+            chromaticClusters.sort((a, b) => {
+              // Strongly prefer rich vivid colors over pale anti-aliased edge tint
+              const scoreA = Math.pow(a.area, 0.7) * Math.pow(a.chroma, 1.35) * (a.l > 0.85 ? 0.25 : 1);
+              const scoreB = Math.pow(b.area, 0.7) * Math.pow(b.chroma, 1.35) * (b.l > 0.85 ? 0.25 : 1);
+              return scoreB - scoreA;
+            });
+            const winner = chromaticClusters[0];
+            dominantBgRgb = winner.rgb;
+            // Allow dreamy pastel background ONLY if artwork is genuinely pastel-dominant (e.g. Lover)
+            // and doesn't have strong deep/rich colors competing
+            allowPastelBg = winner.l >= 0.68 && pastelCoverage >= 0.28 && richColorCoverage < 0.12;
+          } else {
+            // Truly monochrome / neutral cover
+            clusters.sort((a, b) => b.rawCount - a.rawCount);
+            dominantBgRgb = clusters[0].rgb;
+          }
+
+          // 2. Middle vinyl label = true color directly from the artwork (never washed-out pink on vivid covers!)
           let bestLabelRgb = dominantBgRgb;
           let bestLabelScore = -1;
           const minPixels = Math.max(6, pixelCount * 0.012);
 
           for (const c of clusters) {
             if (c.rawCount < minPixels) continue;
-            if (c.l < 0.14 || c.l > 0.95) continue;
+            if (c.l < 0.12 || c.l > 0.9) continue;
 
-            const areaRatio = c.rawCount / pixelCount;
             const distFromBg = colorDistanceRgb(c.rgb, dominantBgRgb);
-            // Favor genuinely prominent artwork colors with true saturation; mild bonus if distinct from bg
+            const vividFactor = c.chroma >= 0.14 ? 0.4 + c.chroma * 2.1 : 0.25;
             const score =
-              Math.pow(areaRatio, 0.55) *
-              (0.35 + c.s * 1.45) *
-              (1 + Math.min(0.45, distFromBg * 0.65));
+              Math.pow(c.area, 0.55) *
+              vividFactor *
+              (1 + Math.min(0.4, distFromBg * 0.55));
 
             if (score > bestLabelScore) {
               bestLabelScore = score;
@@ -282,7 +330,7 @@
             }
           }
 
-          resolve(craftVinylPaletteFromRgb(bestLabelRgb, dominantBgRgb));
+          resolve(craftVinylPaletteFromRgb(bestLabelRgb, dominantBgRgb, allowPastelBg));
         } catch (err) {
           reject(err);
         }
@@ -576,9 +624,50 @@
         --vfs-hud-border: rgba(0, 0, 0, 0.1);
       }
 
+      /* Atmospheric blurred-artwork depth layer (eliminates flat "sad" solid backdrops!) */
+      .vfs-bg-ambient {
+        position: absolute;
+        inset: -12%;
+        z-index: 0;
+        background-position: center;
+        background-size: cover;
+        filter: blur(88px) saturate(1.45) contrast(1.08);
+        transform: scale(1.12);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.65s ease;
+      }
+
+      #vfs-cinema-stage[data-theme="artwork"] .vfs-bg-ambient {
+        opacity: 0.34;
+      }
+
+      #vfs-cinema-stage[data-theme="artwork"][data-surface="light"] .vfs-bg-ambient {
+        opacity: 0.48;
+      }
+
+      .vfs-bg-vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse at 48% 48%,
+          rgba(0, 0, 0, 0) 28%,
+          rgba(0, 0, 0, 0.28) 100%
+        );
+        opacity: 0;
+        transition: opacity 0.5s ease;
+      }
+
+      #vfs-cinema-stage[data-theme="artwork"][data-surface="dark"] .vfs-bg-vignette {
+        opacity: 1;
+      }
+
       /* Centered Turntable Composition (balanced spacing so tonearm never clips on the right!) */
       .vfs-composition {
         position: relative;
+        z-index: 2;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -971,6 +1060,8 @@
     stage.style.setProperty("--vfs-spin-duration", `${settings.spinSpeedSeconds}s`);
 
     stage.innerHTML = `
+      <div class="vfs-bg-ambient"></div>
+      <div class="vfs-bg-vignette"></div>
       <div class="vfs-composition">
         <div class="vfs-sleeve-wrap">
           <div class="vfs-sleeve">
@@ -1329,6 +1420,14 @@
           elCover.onload = () => {
             elCover.style.opacity = "1";
           };
+        }
+
+        const elAmbient = stage.querySelector(".vfs-bg-ambient");
+        if (elAmbient && currentTrack.imageUrl) {
+          const desiredBg = `url("${currentTrack.imageUrl}")`;
+          if (elAmbient.style.backgroundImage !== desiredBg) {
+            elAmbient.style.backgroundImage = desiredBg;
+          }
         }
       }
 
