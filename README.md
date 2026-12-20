@@ -3,24 +3,27 @@
 A [Spicetify](https://spicetify.app/) extension that adds a **Vinyl Style** toggle button directly inside Spotify Desktop's native **Fullscreen / Cinema Mode** toolbar — turning your now-playing screen into an interactive, dynamic turntable with artwork-extracted colors and real platter physics.
 
 <p align="center">
-  <img src="assets/showcase-crimson.png" alt="Dynamic Dark Artwork Color Mode" width="100%" />
+  <img src="assets/showcase-vice.png" alt="Multi-Color Cinematic Artwork Mode" width="100%" />
 </p>
 
 ## Screenshots
 
-### Dynamic Artwork Color (Dark & Pastel Covers)
-The background, vinyl center label, ambient glow, groove sheen, and top toolbar icons all adapt automatically to the colors of the currently playing album artwork.
+### Multi-Tone Cinematic Artwork Backgrounds & 2-Tone Vinyl Labels
+The background builds a live, gently drifting multi-color ambient mesh directly from the album artwork (avoiding flat washed-out tones), while the vinyl's center label mirrors the artwork's signature colors as a crisp two-tone gradient.
 
-| Rich Dark Artwork | Pastel Artwork |
+| Neon / Sunset Artwork | Rich Dark Artwork |
 | :---: | :---: |
-| ![Crimson Artwork Mode](assets/showcase-crimson.png) | ![Pastel Artwork Mode](assets/showcase-pastel.png) |
+| ![Vice City Sunset Mode](assets/showcase-vice.png) | ![Crimson Artwork Mode](assets/showcase-crimson.png) |
 
-### Studio Light Theme & In-App Spotify Preview
-Press `T` anytime in Fullscreen to switch between **Artwork Color** (default), **Studio Light**, and **Studio Dark**.
-
-| Studio Light Mode | Running Live in Spotify (RTL & Arabic Support) |
+| Pastel Artwork | Studio Light Mode |
 | :---: | :---: |
-| ![Studio Light Mode](assets/showcase-studio-light.png) | ![Spotify In-App Preview](assets/spotify-in-app.jpg) |
+| ![Pastel Artwork Mode](assets/showcase-pastel.png) | ![Studio Light Mode](assets/showcase-studio-light.png) |
+
+### Running Live in Spotify (RTL & Arabic Support)
+
+<p align="center">
+  <img src="assets/spotify-in-app.jpg" alt="Spotify In-App Preview" width="85%" />
+</p>
 
 ---
 

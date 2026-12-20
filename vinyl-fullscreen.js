@@ -137,44 +137,60 @@
     return (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
   }
 
-  function craftArtworkBackgroundFromRgb(r, g, b, allowPastel = false) {
+  function craftArtworkBackgroundFromRgb(r, g, b, secondaryRgb = null, allowPastel = false) {
     const [h, s, l] = rgbToHsl(r, g, b);
     const chroma = rgbChroma(r, g, b);
 
     // Pure / near-neutral artwork (grayscale, B&W, or clean white without bold accent)
     if (chroma < 0.09) {
       if (l > 0.72) {
-        return { bgCenter: "#f4f4f6", bgEdge: "#e6e7ec", isLightBg: true };
+        return { bgCenter: "#f4f4f6", bgMid: "#ededf2", bgEdge: "#e4e5eb", isLightBg: true };
       }
-      return { bgCenter: "#24242a", bgEdge: "#111115", isLightBg: false };
+      return { bgCenter: "#24242a", bgMid: "#19191f", bgEdge: "#101014", isLightBg: false };
     }
 
-    // Only keep a luminous pastel background when the artwork itself is truly pastel-dominant (e.g. Lover).
-    // Never turn vivid red/orange/blue/green covers (or white+red covers) into washed-out sad baby pink!
-    if (allowPastel && l >= 0.68 && chroma >= 0.15) {
-      const centerL = Math.min(0.84, Math.max(0.72, l));
+    // Only keep a luminous pastel surface when the artwork itself is truly pastel-dominant (e.g. Lover).
+    if (allowPastel && l >= 0.7 && chroma >= 0.15) {
+      const centerL = Math.min(0.84, Math.max(0.74, l));
       const centerS = Math.min(0.62, Math.max(0.32, s * 0.88));
-      const edgeL = Math.max(0.64, centerL - 0.08);
+      const edgeL = Math.max(0.66, centerL - 0.07);
       const [cr, cg, cb] = hslToRgb(h, centerS, centerL);
       const [er, eg, eb] = hslToRgb(h, Math.min(0.68, centerS * 1.06), edgeL);
+      let bgMid = rgbToHex(cr, cg, cb);
+      if (secondaryRgb) {
+        const [sh, ss] = rgbToHsl(secondaryRgb[0], secondaryRgb[1], secondaryRgb[2]);
+        const [mr, mg, mb] = hslToRgb(sh, Math.min(0.64, Math.max(0.3, ss * 0.85)), Math.min(0.82, centerL - 0.03));
+        bgMid = rgbToHex(mr, mg, mb);
+      }
       return {
         bgCenter: rgbToHex(cr, cg, cb),
+        bgMid,
         bgEdge: rgbToHex(er, eg, eb),
         isLightBg: true,
       };
     }
 
-    // Rich, deep, cinematic studio tone from the artwork's true dominant/accent hue
-    const centerL = Math.min(0.34, Math.max(0.17, l * 0.62 + 0.04));
-    const centerS = Math.min(0.82, Math.max(0.38, s * 0.94));
-    const edgeL = Math.max(0.075, centerL * 0.46);
-    const edgeS = Math.min(0.88, centerS * 1.05);
+    // Rich, deep, cinematic multi-tone studio palette from the artwork's signature hues
+    const centerL = Math.min(0.32, Math.max(0.16, l * 0.56 + 0.04));
+    const centerS = Math.min(0.86, Math.max(0.45, s * 0.96));
+    const edgeL = Math.max(0.075, centerL * 0.44);
+    const edgeS = Math.min(0.9, centerS * 1.05);
 
     const [cr, cg, cb] = hslToRgb(h, centerS, centerL);
     const [er, eg, eb] = hslToRgb(h, edgeS, edgeL);
 
+    let bgMid = rgbToHex(cr, cg, cb);
+    if (secondaryRgb) {
+      const [sh, ss, sl] = rgbToHsl(secondaryRgb[0], secondaryRgb[1], secondaryRgb[2]);
+      const midL = Math.min(0.28, Math.max(0.14, sl * 0.5 + 0.04));
+      const midS = Math.min(0.88, Math.max(0.45, ss * 0.96));
+      const [mr, mg, mb] = hslToRgb(sh, midS, midL);
+      bgMid = rgbToHex(mr, mg, mb);
+    }
+
     return {
       bgCenter: rgbToHex(cr, cg, cb),
+      bgMid,
       bgEdge: rgbToHex(er, eg, eb),
       isLightBg: false,
     };
@@ -187,32 +203,53 @@
     return Math.sqrt(dr * dr + dg * dg + db * db) / 441.67;
   }
 
-  function craftVinylPaletteFromRgb(labelRgb, dominantBgRgb, allowPastelBg = false) {
-    // Keep the middle label's TRUE color straight from the artwork (no artificial salmon/pastel bleaching!)
-    // Only lift near-pitch-black slightly above the jet-black vinyl disc so the label edge stays clean.
+  function craftVinylPaletteFromRgb(labelRgb, dominantBgRgb, secondaryRgb = null, allowPastelBg = false) {
+    // Keep the middle label's TRUE rich color straight from the artwork, with a subtle 2-tone
+    // artwork gradient when the cover has multiple signature hues (e.g. GTA VI pink + purple/sunset!).
     const [lh, ls, ll] = rgbToHsl(labelRgb[0], labelRgb[1], labelRgb[2]);
-    const finalL = ll < 0.24 ? Math.max(0.26, ll + 0.14) : Math.min(0.88, ll);
-    const finalS = ls;
+    const finalL = ll < 0.26 ? Math.max(0.28, ll + 0.14) : Math.min(0.86, ll);
+    const finalS = ls > 0.12 ? Math.min(0.92, Math.max(ls, ls * 1.08)) : ls;
     const [lr, lg, lb] = hslToRgb(lh, finalS, finalL);
     const labelBg = rgbToHex(lr, lg, lb);
 
-    const lum = relativeLuminance(lr, lg, lb);
-    const isLightLabel = lum > 0.34;
-    const labelText = isLightLabel ? "#1a181e" : "#ffffff";
-    const labelSubtext = isLightLabel ? "rgba(26, 24, 30, 0.68)" : "rgba(255, 255, 255, 0.78)";
+    let labelBg2;
+    let l2Rgb;
+    if (secondaryRgb && colorDistanceRgb(labelRgb, secondaryRgb) > 0.16) {
+      const [sh, ss, sl] = rgbToHsl(secondaryRgb[0], secondaryRgb[1], secondaryRgb[2]);
+      // Keep the second gradient stop within a harmonious brightness band so label text stays crisp everywhere
+      const s2L = Math.min(0.84, Math.max(0.26, finalL * 0.65 + sl * 0.35));
+      const s2S = ss > 0.12 ? Math.min(0.92, Math.max(ss, ss * 1.06)) : ss;
+      l2Rgb = hslToRgb(sh, s2S, s2L);
+      labelBg2 = rgbToHex(l2Rgb[0], l2Rgb[1], l2Rgb[2]);
+    } else {
+      l2Rgb = hslToRgb((lh + 12) % 360, Math.min(0.92, finalS * 1.06), Math.max(0.2, finalL - 0.08));
+      labelBg2 = rgbToHex(l2Rgb[0], l2Rgb[1], l2Rgb[2]);
+    }
 
-    const [gr, gg, gb] = hslToRgb(lh, Math.min(0.85, Math.max(0.25, finalS)), Math.max(0.45, Math.min(0.68, finalL)));
+    const lum1 = relativeLuminance(lr, lg, lb);
+    const lum2 = relativeLuminance(l2Rgb[0], l2Rgb[1], l2Rgb[2]);
+    const isLightLabel = (lum1 + lum2) / 2 > 0.36;
+    const labelText = isLightLabel ? "#1a181e" : "#ffffff";
+    const labelSubtext = isLightLabel ? "rgba(26, 24, 30, 0.68)" : "rgba(255, 255, 255, 0.8)";
+
+    const [gr, gg, gb] = hslToRgb(lh, Math.min(0.9, Math.max(0.3, finalS)), Math.max(0.45, Math.min(0.68, finalL)));
     const glowRgb = `${gr}, ${gg}, ${gb}`;
 
     const bgRgb = dominantBgRgb || [lr, lg, lb];
-    const { bgCenter, bgEdge, isLightBg } = craftArtworkBackgroundFromRgb(bgRgb[0], bgRgb[1], bgRgb[2], allowPastelBg);
+    const { bgCenter, bgMid, bgEdge, isLightBg } = craftArtworkBackgroundFromRgb(
+      bgRgb[0],
+      bgRgb[1],
+      bgRgb[2],
+      secondaryRgb,
+      allowPastelBg
+    );
 
-    return { labelBg, labelText, labelSubtext, glowRgb, bgCenter, bgEdge, isLightBg };
+    return { labelBg, labelBg2, labelText, labelSubtext, glowRgb, bgCenter, bgMid, bgEdge, isLightBg };
   }
 
   function craftVinylPaletteFromHsl(h, s, l, isMonochrome = false, dominantBgRgb = null) {
     const labelRgb = isMonochrome ? [224, 221, 215] : hslToRgb(h, s, l);
-    return craftVinylPaletteFromRgb(labelRgb, dominantBgRgb || labelRgb, false);
+    return craftVinylPaletteFromRgb(labelRgb, dominantBgRgb || labelRgb, null, false);
   }
 
   const colorCache = new Map();
@@ -261,13 +298,14 @@
           }
 
           if (pixelCount === 0 || rgbBins.size === 0) {
-            resolve(craftVinylPaletteFromRgb([224, 221, 215], [34, 34, 40], false));
+            resolve(craftVinylPaletteFromRgb([224, 221, 215], [34, 34, 40], null, false));
             return;
           }
 
           const clusters = [];
           let pastelCoverage = 0;
           let richColorCoverage = 0;
+          let avgLightness = 0;
 
           for (const bin of rgbBins.values()) {
             const rgb = [
@@ -278,51 +316,58 @@
             const [h, s, l] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
             const chroma = rgbChroma(rgb[0], rgb[1], rgb[2]);
             const area = bin.rawCount / pixelCount;
-            if (chroma >= 0.14 && l >= 0.68) pastelCoverage += area;
-            if (chroma >= 0.18 && l < 0.66 && l > 0.1) richColorCoverage += area;
+            avgLightness += l * area;
+            if (chroma >= 0.14 && l >= 0.7) pastelCoverage += area;
+            if (chroma >= 0.16 && l < 0.65 && l > 0.1) richColorCoverage += area;
             clusters.push({ rgb, h, s, l, chroma, area, rawCount: bin.rawCount });
           }
 
-          // 1. Background color selection:
-          //    Use real chroma (not HSL saturation on near-white!) so white+red covers pick rich crimson
-          //    instead of anti-aliased baby pink!
-          const chromaticClusters = clusters.filter((c) => c.chroma >= 0.15 && c.area >= 0.015);
+          // 1. Pick top 2 distinct signature chromatic colors from the artwork (for rich multi-tone mesh + label!)
+          const chromaticClusters = clusters.filter((c) => c.chroma >= 0.15 && c.area >= 0.014);
           let dominantBgRgb;
+          let secondaryRgb = null;
           let allowPastelBg = false;
 
           if (chromaticClusters.length > 0) {
             chromaticClusters.sort((a, b) => {
-              // Strongly prefer rich vivid colors over pale anti-aliased edge tint
-              const scoreA = Math.pow(a.area, 0.7) * Math.pow(a.chroma, 1.35) * (a.l > 0.85 ? 0.25 : 1);
-              const scoreB = Math.pow(b.area, 0.7) * Math.pow(b.chroma, 1.35) * (b.l > 0.85 ? 0.25 : 1);
+              // Favor rich vivid mid-tones over washed-out pale peach/pink edges
+              const midToneBoostA = a.l >= 0.25 && a.l <= 0.64 ? 1.4 : a.l > 0.84 ? 0.25 : 0.9;
+              const midToneBoostB = b.l >= 0.25 && b.l <= 0.64 ? 1.4 : b.l > 0.84 ? 0.25 : 0.9;
+              const scoreA = Math.pow(a.area, 0.65) * Math.pow(a.chroma, 1.45) * midToneBoostA;
+              const scoreB = Math.pow(b.area, 0.65) * Math.pow(b.chroma, 1.45) * midToneBoostB;
               return scoreB - scoreA;
             });
             const winner = chromaticClusters[0];
             dominantBgRgb = winner.rgb;
-            // Allow dreamy pastel background ONLY if artwork is genuinely pastel-dominant (e.g. Lover)
-            // and doesn't have strong deep/rich colors competing
-            allowPastelBg = winner.l >= 0.68 && pastelCoverage >= 0.28 && richColorCoverage < 0.12;
+
+            // Find a strong second distinct color (e.g. GTA VI's violet-blue sky + neon magenta + sunset orange)
+            for (let i = 1; i < chromaticClusters.length; i++) {
+              const cand = chromaticClusters[i];
+              if (cand.area >= 0.025 && colorDistanceRgb(winner.rgb, cand.rgb) >= 0.22) {
+                secondaryRgb = cand.rgb;
+                break;
+              }
+            }
+
+            // Only use light pastel surface if the entire cover is genuinely bright pastel (e.g. Lover)
+            allowPastelBg = avgLightness >= 0.72 && pastelCoverage >= 0.3 && richColorCoverage < 0.08;
           } else {
-            // Truly monochrome / neutral cover
             clusters.sort((a, b) => b.rawCount - a.rawCount);
             dominantBgRgb = clusters[0].rgb;
           }
 
-          // 2. Middle vinyl label = true color directly from the artwork (never washed-out pink on vivid covers!)
+          // 2. Middle vinyl label = highest-vibrancy signature color directly from the artwork
           let bestLabelRgb = dominantBgRgb;
           let bestLabelScore = -1;
           const minPixels = Math.max(6, pixelCount * 0.012);
 
           for (const c of clusters) {
             if (c.rawCount < minPixels) continue;
-            if (c.l < 0.12 || c.l > 0.9) continue;
+            if (c.l < 0.14 || c.l > 0.88) continue;
 
-            const distFromBg = colorDistanceRgb(c.rgb, dominantBgRgb);
-            const vividFactor = c.chroma >= 0.14 ? 0.4 + c.chroma * 2.1 : 0.25;
-            const score =
-              Math.pow(c.area, 0.55) *
-              vividFactor *
-              (1 + Math.min(0.4, distFromBg * 0.55));
+            const vividMidBoost = c.l >= 0.3 && c.l <= 0.66 ? 1.35 : 0.9;
+            const vividFactor = c.chroma >= 0.14 ? 0.3 + Math.pow(c.chroma, 1.5) * 2.6 : 0.2;
+            const score = Math.pow(c.area, 0.5) * vividFactor * vividMidBoost;
 
             if (score > bestLabelScore) {
               bestLabelScore = score;
@@ -330,7 +375,7 @@
             }
           }
 
-          resolve(craftVinylPaletteFromRgb(bestLabelRgb, dominantBgRgb, allowPastelBg));
+          resolve(craftVinylPaletteFromRgb(bestLabelRgb, dominantBgRgb, secondaryRgb, allowPastelBg));
         } catch (err) {
           reject(err);
         }
@@ -572,7 +617,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: radial-gradient(circle at 48% 46%, var(--vfs-bg) 0%, var(--vfs-bg-edge) 100%);
+        background: linear-gradient(135deg, var(--vfs-bg) 0%, var(--vfs-bg-mid, var(--vfs-bg)) 52%, var(--vfs-bg-edge) 100%);
         color: var(--vfs-ink);
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "CircularSp", Roboto, Helvetica, Arial, sans-serif;
         user-select: none;
@@ -589,17 +634,20 @@
 
       /* Theme Variants */
       #vfs-cinema-stage[data-theme="artwork"] {
-        --vfs-bg: var(--vfs-art-bg, #fafafa);
-        --vfs-bg-edge: var(--vfs-art-bg-edge, #f1f1f4);
+        --vfs-bg: var(--vfs-art-bg, #1b1b22);
+        --vfs-bg-mid: var(--vfs-art-bg-mid, #16161c);
+        --vfs-bg-edge: var(--vfs-art-bg-edge, #0e0e13);
       }
 
       #vfs-cinema-stage[data-theme="light"] {
         --vfs-bg: #fafafa;
-        --vfs-bg-edge: #f1f1f4;
+        --vfs-bg-mid: #f5f5f7;
+        --vfs-bg-edge: #f0f0f4;
       }
 
       #vfs-cinema-stage[data-theme="dark"] {
         --vfs-bg: #17171a;
+        --vfs-bg-mid: #131317;
         --vfs-bg-edge: #0f0f12;
       }
 
@@ -624,26 +672,38 @@
         --vfs-hud-border: rgba(0, 0, 0, 0.1);
       }
 
-      /* Atmospheric blurred-artwork depth layer (eliminates flat "sad" solid backdrops!) */
+      @keyframes vinylAmbientDrift {
+        0%   { transform: scale(1.22) translate3d(-2%, -1.5%, 0) rotate(0deg); }
+        50%  { transform: scale(1.30) translate3d(2.2%, 1.8%, 0) rotate(3deg); }
+        100% { transform: scale(1.22) translate3d(-2%, -1.5%, 0) rotate(0deg); }
+      }
+
+      /* Lush multi-color blurred-artwork ambient mesh (gives GTA VI / Apple Music cinematic depth!) */
       .vfs-bg-ambient {
         position: absolute;
-        inset: -12%;
+        inset: -16%;
         z-index: 0;
         background-position: center;
         background-size: cover;
-        filter: blur(88px) saturate(1.45) contrast(1.08);
-        transform: scale(1.12);
+        filter: blur(76px) saturate(1.75) brightness(0.68) contrast(1.16);
+        transform: scale(1.24);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.65s ease;
+        will-change: transform;
       }
 
       #vfs-cinema-stage[data-theme="artwork"] .vfs-bg-ambient {
-        opacity: 0.34;
+        opacity: 0.78;
+      }
+
+      #vfs-cinema-stage[data-theme="artwork"].vfs-playing .vfs-bg-ambient {
+        animation: vinylAmbientDrift 26s ease-in-out infinite;
       }
 
       #vfs-cinema-stage[data-theme="artwork"][data-surface="light"] .vfs-bg-ambient {
-        opacity: 0.48;
+        filter: blur(82px) saturate(1.45) brightness(1.03) contrast(1.04);
+        opacity: 0.65;
       }
 
       .vfs-bg-vignette {
@@ -653,8 +713,8 @@
         pointer-events: none;
         background: radial-gradient(
           ellipse at 48% 48%,
-          rgba(0, 0, 0, 0) 28%,
-          rgba(0, 0, 0, 0.28) 100%
+          rgba(0, 0, 0, 0.04) 24%,
+          rgba(0, 0, 0, 0.44) 100%
         );
         opacity: 0;
         transition: opacity 0.5s ease;
@@ -876,7 +936,7 @@
         height: 42.5%;
         transform: translate(-50%, -50%) rotate(28deg);
         border-radius: 50%;
-        background-color: var(--vfs-label-bg);
+        background: linear-gradient(135deg, var(--vfs-label-bg) 0%, var(--vfs-label-bg-2, var(--vfs-label-bg)) 100%);
         color: var(--vfs-label-text);
         display: flex;
         flex-direction: column;
@@ -1388,10 +1448,12 @@
       stage.classList.toggle("vfs-playing", playing);
 
       stage.style.setProperty("--vfs-label-bg", currentPalette.labelBg);
+      stage.style.setProperty("--vfs-label-bg-2", currentPalette.labelBg2 || currentPalette.labelBg);
       stage.style.setProperty("--vfs-label-text", currentPalette.labelText);
       stage.style.setProperty("--vfs-label-subtext", currentPalette.labelSubtext);
       stage.style.setProperty("--vfs-glow-rgb", currentPalette.glowRgb || "230, 184, 230");
       stage.style.setProperty("--vfs-art-bg", currentPalette.bgCenter);
+      stage.style.setProperty("--vfs-art-bg-mid", currentPalette.bgMid || currentPalette.bgCenter);
       stage.style.setProperty("--vfs-art-bg-edge", currentPalette.bgEdge);
 
       if (currentTrack) {

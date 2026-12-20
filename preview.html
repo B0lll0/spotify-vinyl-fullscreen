@@ -249,6 +249,34 @@
           ctx.fillText("Midnights", w / 2, h * 0.52);
         }),
       },
+      {
+        context: "Vice City Radio",
+        uri: "spotify:track:mock-vice",
+        name: "Burn This",
+        artists: [{ name: "Travis Scott" }],
+        duration: 258000,
+        progress: 68000,
+        imageUrl: makeArtDataUrl((ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, "#5b6dc2");
+          g.addColorStop(0.32, "#a96ab8");
+          g.addColorStop(0.58, "#e673aa");
+          g.addColorStop(0.8, "#f5a56d");
+          g.addColorStop(1, "#35284e");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.font = "800 112px 'Segoe UI', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("VI", w / 2, h * 0.48);
+          ctx.font = "italic 700 54px Georgia, serif";
+          ctx.fillText("Vice City", w / 2, h * 0.52);
+          ctx.font = "600 24px 'Segoe UI', sans-serif";
+          ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.fillText("DELUXE EDITION", w / 2, h * 0.72);
+        }),
+      },
     ];
 
     (function setupMockSpicetify() {
