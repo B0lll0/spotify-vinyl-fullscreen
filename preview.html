@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotify Vinyl Fullscreen — Interactive Preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #121212;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* Mimics Spotify's real .Root__cinema-view DOM structure */
+    .Root__cinema-view {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #181818;
+    }
+
+    /* Mimics Spotify's native Cinema Mode top header bar */
+    .XsSWx3aR_OYA3GMIEk7S {
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 4;
+      height: 72px;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+    }
+
+    .context-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .kUKJNwc3e_jWdM0Eeyqg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    div[role="radiogroup"] {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .native-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .native-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+
+    .qAGhqb8QI6xCl2jCEKN4 {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.25);
+      margin: 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="Root__cinema-view">
+    <div class="XsSWx3aR_OYA3GMIEk7S">
+      <span class="context-title" id="mock-context-title">Liked Songs</span>
+      <div class="kUKJNwc3e_jWdM0Eeyqg">
+        <div role="radiogroup" aria-label="Media view options">
+          <button role="radio" value="artwork" aria-checked="true" class="native-btn" title="Artwork">
+            <svg viewBox="0 0 16 16"><path d="M9.5 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/><path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0m3 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>
+          </button>
+          <button role="radio" value="canvas" aria-checked="false" class="native-btn" title="Canvas">
+            <svg viewBox="0 0 16 16"><path d="M2 3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3zm1.5.5v9h9v-9h-9zM6.5 5.5l4.2 2.5-4.2 2.5v-5z"/></svg>
+          </button>
+          <button role="radio" value="hero" aria-checked="false" class="native-btn" title="About artist">
+            <svg viewBox="0 0 16 16"><path d="M6.5 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM2 13.5C2 11 4.2 9.5 6.5 9.5S11 11 11 13.5V15H2v-1.5zM13.5 5v5.2a1.75 1.75 0 1 0 1 1.58V6.5h1.5V5h-2.5z"/></svg>
+          </button>
+          <button role="radio" value="lyrics" aria-checked="false" class="native-btn" title="Lyrics">
+            <svg viewBox="0 0 16 16"><path d="M9.44.891a4.261 4.261 0 1 1 3.171 7.895l-5.4-5.4A4.26 4.26 0 0 1 9.44.891M6.489 5.492l-5.412 6.157A2.318 2.318 0 0 0 4.35 14.92l6.156-5.412L6.49 5.492z"/></svg>
+          </button>
+        </div>
+        <div class="qAGhqb8QI6xCl2jCEKN4"></div>
+        <button class="native-btn" title="Next track (preview)" id="mock-next-btn">
+          <svg viewBox="0 0 16 16"><path d="M12.7 1a.7.7 0 0 0-.7.7v5.15L2.05 1.107A.7.7 0 0 0 1 1.712v12.575a.7.7 0 0 0 1.05.607L12 9.149V14.3a.7.7 0 0 0 .7.7h1.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7h-1.6z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    if (params.get("instant") === "1") {
+      const s = document.createElement("style");
+      s.textContent = "*, *::before, *::after { transition: none !important; animation: none !important; }";
+      document.head.appendChild(s);
+    }
+    const initialTrackIdx = Math.max(0, parseInt(params.get("track") || "0", 10) || 0);
+    const forcedTheme = params.get("theme");
+    if (forcedTheme) {
+      localStorage.setItem(
+        "vinyl-fullscreen-settings-v3",
+        JSON.stringify({ theme: forcedTheme, active: true, spinSpeedSeconds: 14 })
+      );
+    } else {
+      localStorage.setItem(
+        "vinyl-fullscreen-settings-v3",
+        JSON.stringify({ theme: "artwork", active: true, spinSpeedSeconds: 14 })
+      );
+    }
+
+    function makeArtDataUrl(drawFn) {
+      const c = document.createElement("canvas");
+      c.width = 720;
+      c.height = 720;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, 720, 720);
+      return c.toDataURL("image/png");
+    }
+
+    const MOCK_TRACKS = [
+      {
+        context: "Pop Essentials",
+        uri: "spotify:track:mock-lover",
+        name: "Cruel Summer",
+        artists: [{ name: "Taylor Swift" }],
+        duration: 178000,
+        progress: 64000,
+        imageUrl: makeArtDataUrl((ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, "#8ed8f8");
+          g.addColorStop(0.42, "#f3a7d1");
+          g.addColorStop(0.76, "#f4b9de");
+          g.addColorStop(1, "#fee2ad");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+
+          for (const [x, y, r, col] of [
+            [490, 210, 310, "rgba(246, 152, 206, 0.85)"],
+            [180, 520, 320, "rgba(255, 206, 232, 0.72)"],
+            [560, 560, 260, "rgba(254, 224, 155, 0.65)"],
+          ]) {
+            const rg = ctx.createRadialGradient(x, y, 20, x, y, r);
+            rg.addColorStop(0, col);
+            rg.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = rg;
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          ctx.fillStyle = "rgba(210, 75, 138, 0.78)";
+          ctx.font = "italic 600 96px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Lover", w * 0.45, h * 0.34);
+
+          // Soft dreamy silhouette
+          const sil = ctx.createRadialGradient(w * 0.5, h * 0.72, 30, w * 0.5, h * 0.72, 240);
+          sil.addColorStop(0, "rgba(255, 246, 252, 0.95)");
+          sil.addColorStop(0.65, "rgba(244, 220, 242, 0.55)");
+          sil.addColorStop(1, "rgba(255, 255, 255, 0)");
+          ctx.fillStyle = sil;
+          ctx.beginPath();
+          ctx.arc(w * 0.5, h * 0.72, 240, 0, Math.PI * 2);
+          ctx.fill();
+        }),
+      },
+      {
+        context: "Late Night Drive",
+        uri: "spotify:track:mock-crimson",
+        name: "Blinding Lights",
+        artists: [{ name: "The Weeknd" }],
+        duration: 200000,
+        progress: 82000,
+        imageUrl: makeArtDataUrl((ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, "#5c060f");
+          g.addColorStop(0.48, "#a60d1c");
+          g.addColorStop(1, "#7d0914");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+
+          for (const [x, y, r, col] of [
+            [240, 260, 260, "rgba(235, 36, 48, 0.75)"],
+            [520, 440, 280, "rgba(255, 88, 42, 0.52)"],
+            [360, 360, 320, "rgba(186, 16, 30, 0.5)"],
+          ]) {
+            const rg = ctx.createRadialGradient(x, y, 10, x, y, r);
+            rg.addColorStop(0, col);
+            rg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = rg;
+            ctx.fillRect(0, 0, w, h);
+          }
+
+          ctx.fillStyle = "rgba(255, 244, 232, 0.92)";
+          ctx.font = "800 68px 'Segoe UI', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("AFTER HOURS", w / 2, h * 0.54);
+          ctx.font = "500 26px 'Segoe UI', sans-serif";
+          ctx.fillStyle = "rgba(255, 220, 210, 0.72)";
+          ctx.fillText("THE WEEKND", w / 2, h * 0.62);
+        }),
+      },
+      {
+        context: "Midnight Chill",
+        uri: "spotify:track:mock-midnight",
+        name: "Midnight Rain",
+        artists: [{ name: "Taylor Swift" }],
+        duration: 174000,
+        progress: 51000,
+        imageUrl: makeArtDataUrl((ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, "#101c3a");
+          g.addColorStop(0.55, "#233c72");
+          g.addColorStop(1, "#3b5ca0");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+
+          const rg = ctx.createRadialGradient(w * 0.5, h * 0.48, 15, w * 0.5, h * 0.48, 290);
+          rg.addColorStop(0, "rgba(125, 166, 245, 0.65)");
+          rg.addColorStop(1, "rgba(16, 28, 58, 0)");
+          ctx.fillStyle = rg;
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = "rgba(235, 242, 255, 0.9)";
+          ctx.font = "700 72px 'Segoe UI', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Midnights", w / 2, h * 0.52);
+        }),
+      },
+    ];
+
+    (function setupMockSpicetify() {
+      let idx = initialTrackIdx % MOCK_TRACKS.length;
+      let playing = true;
+      let progress = MOCK_TRACKS[idx].progress;
+      const listeners = { songchange: [], onplaypause: [], onprogress: [] };
+
+      function emit(name) {
+        (listeners[name] || []).forEach((fn) => { try { fn(); } catch {} });
+      }
+
+      function syncData() {
+        const t = MOCK_TRACKS[idx];
+        document.getElementById("mock-context-title").textContent = t.context;
+        window.Spicetify.Player.data = {
+          item: {
+            uri: t.uri,
+            name: t.name,
+            artists: t.artists,
+            metadata: {
+              title: t.name,
+              artist_name: t.artists.map((a) => a.name).join(", "),
+              image_xlarge_url: t.imageUrl,
+              duration: String(t.duration),
+            },
+          },
+        };
+      }
+
+      window.Spicetify = {
+        Player: {
+          data: null,
+          isPlaying: () => playing,
+          getProgress: () => progress,
+          getDuration: () => MOCK_TRACKS[idx].duration,
+          togglePlay: () => {
+            playing = !playing;
+            emit("onplaypause");
+          },
+          next: () => {
+            idx = (idx + 1) % MOCK_TRACKS.length;
+            progress = MOCK_TRACKS[idx].progress;
+            syncData();
+            emit("songchange");
+          },
+          back: () => {
+            idx = (idx - 1 + MOCK_TRACKS.length) % MOCK_TRACKS.length;
+            progress = MOCK_TRACKS[idx].progress;
+            syncData();
+            emit("songchange");
+          },
+          seek: (ms) => {
+            progress = ms;
+            emit("onprogress");
+          },
+          addEventListener: (ev, fn) => {
+            if (!listeners[ev]) listeners[ev] = [];
+            listeners[ev].push(fn);
+          },
+        },
+      };
+
+      syncData();
+
+      document.getElementById("mock-next-btn").addEventListener("click", () => {
+        window.Spicetify.Player.next();
+      });
+
+      setInterval(() => {
+        if (playing) {
+          progress += 500;
+          if (progress >= MOCK_TRACKS[idx].duration) progress = 0;
+          emit("onprogress");
+        }
+      }, 500);
+    })();
+  </script>
+
+  <script src="./vinyl-fullscreen.js"></script>
+</body>
+</html>
