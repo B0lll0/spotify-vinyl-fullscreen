@@ -31,8 +31,8 @@ The background builds a live, gently drifting multi-color ambient mesh directly 
 
 - **Native Fullscreen Toolbar Integration**: Adds a **Vinyl + Tonearm** button directly inside Spotify's Fullscreen / Cinema Mode switcher bar (next to Cover, Canvas/Video, Artist, and Lyrics). Click any other mode to switch right back.
 - **Dynamic Artwork Palette**:
-  - Background automatically extracts the **most prevalent color** from the album cover via a 3D color histogram.
-  - The spinning vinyl's **center label** pulls a true, unbleached color directly from the artwork with automatic crisp light/dark text contrast.
+  - **Cinematic multi-color backdrop**: extracts the top signature hues using true RGB chroma (so bright/white + bold-accent covers stay rich and never wash out into flat pale pink) and layers a gently drifting blurred-artwork ambient mesh behind the turntable.
+  - **Two-tone gradient vinyl center label**: pulls the artwork's primary and secondary vibrant colors into a diagonal label gradient with automatic crisp light/dark text contrast.
   - Spotify's top toolbar icons and the tonearm automatically adapt between light and dark contrast.
 - **Dynamic Turntable Physics**:
   - **Smooth platter inertia**: smoothly spins up on Play and coasts to a gentle stop on Pause.
