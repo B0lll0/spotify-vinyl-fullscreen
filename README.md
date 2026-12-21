@@ -19,12 +19,6 @@ The background builds a live, gently drifting multi-color ambient mesh directly 
 | :---: | :---: |
 | ![Pastel Artwork Mode](assets/showcase-pastel.png) | ![Studio Light Mode](assets/showcase-studio-light.png) |
 
-### Running Live in Spotify (RTL & Arabic Support)
-
-<p align="center">
-  <img src="assets/spotify-in-app.jpg" alt="Spotify In-App Preview" width="85%" />
-</p>
-
 ---
 
 ## Features
