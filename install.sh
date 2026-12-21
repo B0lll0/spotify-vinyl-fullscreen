@@ -2,8 +2,15 @@
 set -euo pipefail
 
 EXTENSION_NAME="vinyl-fullscreen.js"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SOURCE_FILE="$SCRIPT_DIR/$EXTENSION_NAME"
+RAW_URL="https://raw.githubusercontent.com/B0lll0/spotify-vinyl-fullscreen/main/$EXTENSION_NAME"
+SCRIPT_PATH="${BASH_SOURCE[0]:-}"
+SOURCE_FILE=""
+if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+  if [ -f "$SCRIPT_DIR/$EXTENSION_NAME" ]; then
+    SOURCE_FILE="$SCRIPT_DIR/$EXTENSION_NAME"
+  fi
+fi
 
 if ! command -v spicetify >/dev/null 2>&1; then
   echo "Spicetify CLI not found. Installing Spicetify..."
@@ -31,8 +38,13 @@ if [ "${1:-}" = "--uninstall" ]; then
   exit 0
 fi
 
-echo "Copying $EXTENSION_NAME to $EXTENSIONS_DIR..."
-cp -f "$SOURCE_FILE" "$DEST_FILE"
+if [ -n "$SOURCE_FILE" ]; then
+  echo "Copying $EXTENSION_NAME to $EXTENSIONS_DIR..."
+  cp -f "$SOURCE_FILE" "$DEST_FILE"
+else
+  echo "Downloading $EXTENSION_NAME from GitHub..."
+  curl -fsSL "$RAW_URL" -o "$DEST_FILE"
+fi
 
 echo "Enabling extension in Spicetify config..."
 spicetify config extensions "$EXTENSION_NAME"
@@ -47,4 +59,4 @@ else
 fi
 
 echo ""
-echo "Done! Open Spotify -> Fullscreen / Cinema Mode -> click the Vinyl icon in the top-right toolbar."
+echo "Done! Open Spotify -> Fullscreen / Cinema Mode -> click the Vinyl icon in the top-right toolbar (or press Alt+V)."

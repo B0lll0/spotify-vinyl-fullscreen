@@ -1,0 +1,25 @@
+[
+  {
+    "name": "Vinyl Fullscreen",
+    "description": "Adds a dynamic Vinyl turntable style button directly inside Spotify's Fullscreen / Cinema Mode toolbar with multi-color artwork backdrops, 2-tone vinyl labels, smooth platter inertia, and a live progress-tracking tonearm.",
+    "preview": "assets/showcase-vice.png",
+    "main": "vinyl-fullscreen.js",
+    "readme": "README.md",
+    "branch": "main",
+    "authors": [
+      {
+        "name": "B0lll0",
+        "url": "https://github.com/B0lll0"
+      }
+    ],
+    "tags": [
+      "fullscreen",
+      "vinyl",
+      "turntable",
+      "ui",
+      "player",
+      "aesthetic",
+      "dynamic-color"
+    ]
+  }
+]

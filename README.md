@@ -1,10 +1,19 @@
+<div align="center">
+
 # Spotify Vinyl Fullscreen
 
-A [Spicetify](https://spicetify.app/) extension that adds a **Vinyl Style** toggle button directly inside Spotify Desktop's native **Fullscreen / Cinema Mode** toolbar — turning your now-playing screen into an interactive, dynamic turntable with artwork-extracted colors and real platter physics.
+**A dynamic turntable & vinyl record player mode integrated natively into Spotify Desktop's Fullscreen / Cinema Mode toolbar.**
 
-<p align="center">
-  <img src="assets/showcase-vice.png" alt="Multi-Color Cinematic Artwork Mode" width="100%" />
-</p>
+[![Spicetify Marketplace](https://img.shields.io/badge/Spicetify-Marketplace%20Ready-1DB954?style=for-the-badge&logo=spotify&logoColor=white)](https://spicetify.app/)
+[![GitHub stars](https://img.shields.io/github/stars/B0lll0/spotify-vinyl-fullscreen?style=for-the-badge&color=ff69b4)](https://github.com/B0lll0/spotify-vinyl-fullscreen/stargazers)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-555555?style=for-the-badge)](#quick-setup-for-any-new-user)
+
+<img src="assets/showcase-vice.png" alt="Multi-Color Cinematic Artwork Mode" width="100%" />
+
+</div>
+
+---
 
 ## Screenshots
 
@@ -46,34 +55,27 @@ The background builds a live, gently drifting multi-color ambient mesh directly 
 
 ---
 
-### Option 1: Windows Automatic Setup (Recommended)
+### Option 1: One-Click Install via Spicetify Marketplace (Easiest)
 
-This script automatically installs **Spicetify** if you don't have it yet, backs up Spotify safely, installs `vinyl-fullscreen.js`, and applies it to Spotify.
-
-Open **PowerShell** and run:
-
-```powershell
-git clone https://github.com/B0lll0/spotify-vinyl-fullscreen.git
-cd spotify-vinyl-fullscreen
-.\install.ps1
-```
-
-> **No Git?** Download the ZIP from GitHub (**Code → Download ZIP**), extract it, open PowerShell in that folder, and run:
-> ```powershell
-> powershell -ExecutionPolicy Bypass -File .\install.ps1
-> ```
+If you already have **Spicetify Marketplace** inside Spotify:
+1. Open the **Marketplace** tab in Spotify.
+2. Go to **Extensions** and search for **`Vinyl Fullscreen`**.
+3. Click **Install** and reload Spotify.
 
 ---
 
-### Option 2: macOS / Linux Automatic Setup
+### Option 2: 1-Line Automatic Install (No Git Required)
 
-Open **Terminal** and run:
+Automatically installs **Spicetify** if you don't have it yet, safely backs up Spotify, downloads `vinyl-fullscreen.js`, and applies it to Spotify.
 
+#### Windows (PowerShell)
+```powershell
+iwr -useb https://raw.githubusercontent.com/B0lll0/spotify-vinyl-fullscreen/main/install.ps1 | iex
+```
+
+#### macOS / Linux (Terminal)
 ```bash
-git clone https://github.com/B0lll0/spotify-vinyl-fullscreen.git
-cd spotify-vinyl-fullscreen
-chmod +x install.sh
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/B0lll0/spotify-vinyl-fullscreen/main/install.sh | bash
 ```
 
 ---
@@ -112,25 +114,31 @@ chmod +x install.sh
 
 ## Preview Locally in a Browser
 
-Want to test or customize the visuals before applying to Spotify? Simply open [`preview.html`](preview.html) in any browser — it runs the exact `vinyl-fullscreen.js` extension with simulated tracks.
+Want to test or customize the visuals before applying to Spotify? Open [`preview.html`](preview.html) in any browser — it runs the exact `vinyl-fullscreen.js` extension with simulated tracks.
 
 ---
 
 ## Updating, Uninstalling, or After a Spotify Update
 
-- **After Spotify updates itself:** Spicetify extensions may need to be re-applied. Run:
+- **After Spotify updates itself:** Re-apply Spicetify with:
   ```bash
   spicetify backup apply
   ```
 - **Uninstall Vinyl Fullscreen:**
-  - **Windows:** `.\install.ps1 -Uninstall`
-  - **macOS / Linux:** `./install.sh --uninstall`
+  ```bash
+  spicetify config extensions vinyl-fullscreen.js-
+  spicetify apply
+  ```
 - **Restore 100% stock Spotify:**
   ```bash
   spicetify restore
   ```
 
 ---
+
+## Support & Contributing
+
+If you like this extension, consider giving the repo a **Star** so more Spotify & Spicetify users can discover it! Issues and pull requests are welcome.
 
 ## License
 
